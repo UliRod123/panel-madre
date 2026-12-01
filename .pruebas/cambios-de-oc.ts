@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { ErrorDeCaptura } from "@/lib/formulario";
-import { contestarCambioOC } from "@/lib/solicitudes";
+import { contestarCambioOC, contestarRuta, puedeAutorizar } from "@/lib/solicitudes";
 
 const CLAVE = "clave-de-prueba-larga-123456";
 const ID = "cmx4abcdef0000aaaa1111bbbb";
@@ -27,6 +27,9 @@ function produccion() {
           return void res.end(JSON.stringify({ error: "Clave incorrecta" }));
         }
         const cuerpo = JSON.parse(texto);
+        if (req.url?.startsWith("/api/rutas/")) {
+          return void res.end(JSON.stringify({ ok: true, mensaje: "Autorizada: a Juan ya le llegó su ruta del 02/12." }));
+        }
         if (cuerpo.quien?.usuario === "marisol") {
           res.writeHead(409);
           return void res.end(JSON.stringify({ error: "No puedes autorizar tu propia solicitud: la contesta otra jefa." }));
@@ -45,11 +48,16 @@ async function falla(promesa: Promise<unknown>, texto: RegExp) {
 async function principal() {
   const servidor = await produccion();
   process.env.PRODUCCION_URL = `${servidor.url}/`;
+  process.env.RASTREO_URL = servidor.url;
   process.env.RESUMEN_SECRETO_PRODUCCION = CLAVE;
-  const meche = { nombre: "Meche", usuario: "meche", autorizaCambiosOC: true };
+  process.env.RESUMEN_SECRETO_RASTREO = CLAVE;
+  const meche = { nombre: "Meche", usuario: "meche", autorizaCambiosOC: true, esDueno: false };
+  assert.equal(puedeAutorizar({ autorizaCambiosOC: false, esDueno: true }), true, "el dueño también autoriza");
+  assert.equal(puedeAutorizar({ autorizaCambiosOC: false, esDueno: false }), false);
   try {
     // Sin permiso no se manda nada.
     await falla(contestarCambioOC({ id: ID, accion: "autorizar", cuenta: { ...meche, autorizaCambiosOC: false } }), /no autoriza/);
+    await falla(contestarRuta({ id: ID, accion: "autorizar", cuenta: { ...meche, autorizaCambiosOC: false } }), /no autoriza/);
     assert.equal(recibido.length, 0);
     await falla(contestarCambioOC({ id: "../../otra", accion: "autorizar", cuenta: meche }), /No se encontró/);
 
@@ -58,6 +66,12 @@ async function principal() {
     assert.equal(recibido[0].url, `/api/solicitudes/${ID}`);
     assert.equal(recibido[0].clave, `Bearer ${CLAVE}`);
     assert.deepEqual(recibido[0].cuerpo, { accion: "autorizar", nota: null, quien: { nombre: "Meche", usuario: "meche" } });
+
+    // Las rutas de Rastreo van a su propia dirección, con su propia clave.
+    const ruta = await contestarRuta({ id: ID, accion: "autorizar", cuenta: { ...meche, autorizaCambiosOC: false, esDueno: true } });
+    assert.match(ruta, /Autorizada/);
+    assert.equal(recibido[1].url, `/api/rutas/${ID}/autorizacion`);
+    assert.deepEqual(recibido[1].cuerpo, { accion: "autorizar", nota: null, quien: { nombre: "Meche", usuario: "meche" } });
 
     // Lo que contesta Producción se le enseña tal cual.
     await falla(contestarCambioOC({ id: ID, accion: "rechazar", cuenta: { ...meche, usuario: "marisol" } }), /tu propia solicitud/);
@@ -68,7 +82,7 @@ async function principal() {
     process.env.RESUMEN_SECRETO_PRODUCCION = CLAVE;
     process.env.PRODUCCION_URL = "http://127.0.0.1:9";
     await falla(contestarCambioOC({ id: ID, accion: "rechazar", cuenta: meche }), /No se pudo llegar|no contestó/);
-    console.log("✓ cambios de orden de compra desde el panel madre");
+    console.log("✓ cambios de orden de compra y rutas desde el panel madre");
   } finally {
     servidor.cerrar();
   }

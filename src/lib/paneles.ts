@@ -108,6 +108,20 @@ export type ResumenRastreo = {
     cerradaEn: string | null;
   }[];
   incidencias: { chofer: string; titulo: string; estado: "FALLIDA" | "PARCIAL"; motivo: string | null; hora: string | null }[];
+  /** Opcional: una versión de Rastreo de antes de las rutas por autorizar no lo manda. */
+  rutasPorAutorizar?: RutaPorAutorizar[];
+};
+
+/** Una ruta que mandó Samuel en Rastreo y espera que Meche la autorice. */
+export type RutaPorAutorizar = {
+  id: string;
+  /** "2026-12-02" */
+  fecha: string;
+  chofer: string;
+  paradas: number;
+  folios: number;
+  pedidaPor: string | null;
+  pedidaEn: string;
 };
 
 export type EtapaPedido = "nuevo" | "almacen" | "sinstock" | "proveedor" | "recibido" | "enviado" | "cancelado";
@@ -151,9 +165,14 @@ export function direccionDeProduccion(): string {
   return sinDiagonal(process.env.PRODUCCION_URL || "https://controldeproduccion.vercel.app");
 }
 
+/** La dirección de Rastreo (sin `/panel` ni `/api`). */
+export function direccionDeRastreo(): string {
+  return sinDiagonal(process.env.RASTREO_URL || "https://panel-de-rastreo.vercel.app");
+}
+
 export function fuentes(): Record<Fuente["clave"], Fuente> {
   const produccion = direccionDeProduccion();
-  const rastreo = sinDiagonal(process.env.RASTREO_URL || "https://panel-de-rastreo.vercel.app");
+  const rastreo = direccionDeRastreo();
   const pedidos = sinDiagonal(process.env.PEDIDOS_URL || "https://franjalc-pedidos.vercel.app");
   return {
     produccion: {
@@ -224,7 +243,8 @@ export async function leerLosTres() {
 
 /* ── Lo que hay que ver primero ─────────────────────────────────────────── */
 
-export type Pendiente = { panel: Fuente["clave"]; tono: "mal" | "aviso"; texto: string };
+/** Lo atorado en un panel, con a dónde ir para resolverlo. */
+export type Pendiente = { panel: Fuente["clave"]; tono: "mal" | "aviso"; texto: string; enlace: string; accion: string };
 
 function cantidad(numero: number, singular: string, plural = `${singular}s`) {
   return `${numero} ${numero === 1 ? singular : plural}`;
@@ -237,29 +257,36 @@ function cantidad(numero: number, singular: string, plural = `${singular}s`) {
 export function pendientes(lecturas: Awaited<ReturnType<typeof leerLosTres>>): Pendiente[] {
   const lista: Pendiente[] = [];
   const { produccion, rastreo, pedidos } = lecturas;
+  const rastreoBase = direccionDeRastreo();
+  const enRastreo = (texto: string, tono: Pendiente["tono"], enlace = `${rastreoBase}/panel`, accion = "Ver en Rastreo") =>
+    lista.push({ panel: "rastreo", tono, texto, enlace, accion });
+  const enPedidos = (texto: string, tono: Pendiente["tono"], accion = "Ver en Pedidos") =>
+    lista.push({ panel: "pedidos", tono, texto, enlace: lecturas.fuentes.pedidos.abrir, accion });
+  const enProduccion = (texto: string, tono: Pendiente["tono"], accion = "Ver en Producción") =>
+    lista.push({ panel: "produccion", tono, texto, enlace: lecturas.fuentes.produccion.abrir, accion });
 
   if (rastreo.estado === "ok") {
     const r = rastreo.datos;
     const fallidas = r.incidencias.filter((i) => i.estado === "FALLIDA").length;
     const parciales = r.incidencias.filter((i) => i.estado === "PARCIAL").length;
-    if (r.paradas.vencidas) lista.push({ panel: "rastreo", tono: "mal", texto: `${cantidad(r.paradas.vencidas, "parada")} con la hora límite pasada` });
-    if (fallidas) lista.push({ panel: "rastreo", tono: "mal", texto: `${cantidad(fallidas, "entrega")} que no se pudo hacer` });
-    if (r.paradas.sinAcuse) lista.push({ panel: "rastreo", tono: "mal", texto: `${cantidad(r.paradas.sinAcuse, "urgente")} que el chofer no ha visto` });
-    if (parciales) lista.push({ panel: "rastreo", tono: "aviso", texto: `${cantidad(parciales, "entrega")} a medias` });
-    if (r.rezagadas) lista.push({ panel: "rastreo", tono: "aviso", texto: `${cantidad(r.rezagadas, "parada")} de días anteriores sin volver a cargar` });
-    if (r.folios.sinRuta) lista.push({ panel: "rastreo", tono: "aviso", texto: `${cantidad(r.folios.sinRuta, "folio")} de hoy sin ruta` });
+    if (r.paradas.vencidas) enRastreo(`${cantidad(r.paradas.vencidas, "parada")} con la hora límite pasada`, "mal");
+    if (fallidas) enRastreo(`${cantidad(fallidas, "entrega")} que no se pudo hacer`, "mal");
+    if (r.paradas.sinAcuse) enRastreo(`${cantidad(r.paradas.sinAcuse, "urgente")} que el chofer no ha visto`, "mal");
+    if (parciales) enRastreo(`${cantidad(parciales, "entrega")} a medias`, "aviso");
+    if (r.rezagadas) enRastreo(`${cantidad(r.rezagadas, "parada")} de días anteriores sin volver a cargar`, "aviso", `${rastreoBase}/panel/pendientes`, "Cargarlas");
+    if (r.folios.sinRuta) enRastreo(`${cantidad(r.folios.sinRuta, "folio")} de hoy sin ruta`, "aviso", `${rastreoBase}/panel/rutas`, "Asignarlos");
   }
   if (pedidos.estado === "ok") {
     const p = pedidos.datos;
-    if (p.atrasados) lista.push({ panel: "pedidos", tono: "mal", texto: `${cantidad(p.atrasados, "pedido atrasado", "pedidos atrasados")}` });
-    if (p.vencenHoy) lista.push({ panel: "pedidos", tono: "aviso", texto: `${cantidad(p.vencenHoy, "pedido vence", "pedidos vencen")} hoy` });
-    if (p.solicitudesAbiertas) lista.push({ panel: "pedidos", tono: "aviso", texto: `${cantidad(p.solicitudesAbiertas, "solicitud", "solicitudes")} sin contestar` });
+    if (p.atrasados) enPedidos(`${cantidad(p.atrasados, "pedido atrasado", "pedidos atrasados")}`, "mal");
+    if (p.vencenHoy) enPedidos(`${cantidad(p.vencenHoy, "pedido vence", "pedidos vencen")} hoy`, "aviso");
+    if (p.solicitudesAbiertas) enPedidos(`${cantidad(p.solicitudesAbiertas, "solicitud", "solicitudes")} sin contestar`, "aviso", "Contestar");
   }
   if (produccion.estado === "ok") {
     const c = produccion.datos;
-    if (c.pedidos.retomar) lista.push({ panel: "produccion", tono: "mal", texto: `${cantidad(c.pedidos.retomar, "pedido")} de días anteriores por retomar` });
-    if (c.pedidos.suspendidos) lista.push({ panel: "produccion", tono: "aviso", texto: `${cantidad(c.pedidos.suspendidos, "pedido suspendido", "pedidos suspendidos")}` });
-    if (c.equipo.suspendidas) lista.push({ panel: "produccion", tono: "aviso", texto: `${cantidad(c.equipo.suspendidas, "persona suspendida", "personas suspendidas")} hoy` });
+    if (c.pedidos.retomar) enProduccion(`${cantidad(c.pedidos.retomar, "pedido")} de días anteriores por retomar`, "mal", "Retomar");
+    if (c.pedidos.suspendidos) enProduccion(`${cantidad(c.pedidos.suspendidos, "pedido suspendido", "pedidos suspendidos")}`, "aviso");
+    if (c.equipo.suspendidas) enProduccion(`${cantidad(c.equipo.suspendidas, "persona suspendida", "personas suspendidas")} hoy`, "aviso", "Ver equipo");
     // "No hay pedido en curso" no va aquí: en la noche es lo normal y saldría
     // como pendiente hasta el día siguiente. Lo dice la tarjeta de Producción.
   }
