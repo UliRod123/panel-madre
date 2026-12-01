@@ -118,9 +118,17 @@ export async function alternarCuenta(cuentaId: string, quienPide: string): Promi
   return !cuenta.activa;
 }
 
+/** Quién autoriza los cambios de orden de compra de Producción (Meche). */
+export async function alternarAutorizaOC(cuentaId: string): Promise<boolean> {
+  const cuenta = await prisma.cuenta.findUnique({ where: { id: cuentaId }, select: { autorizaCambiosOC: true } });
+  if (!cuenta) throw new ErrorDeCaptura("Esa cuenta ya no existe.");
+  await prisma.cuenta.update({ where: { id: cuentaId }, data: { autorizaCambiosOC: !cuenta.autorizaCambiosOC } });
+  return !cuenta.autorizaCambiosOC;
+}
+
 export function listarCuentas() {
   return prisma.cuenta.findMany({
     orderBy: [{ esDueno: "desc" }, { activa: "desc" }, { nombre: "asc" }],
-    select: { id: true, nombre: true, usuario: true, esDueno: true, activa: true, bloqueadaHasta: true },
+    select: { id: true, nombre: true, usuario: true, esDueno: true, activa: true, bloqueadaHasta: true, autorizaCambiosOC: true },
   });
 }

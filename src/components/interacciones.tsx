@@ -40,6 +40,9 @@ export function RecargaAutomatica({ cadaSegundos = 60 }: { cadaSegundos?: number
     let ultima = Date.now();
     const recargar = () => {
       if (document.visibilityState !== "visible") return;
+      // No se recarga a media captura: una nota de "No autorizar" abierta o un campo con el foco.
+      const activo = document.activeElement;
+      if (document.querySelector("details.no-autorizar[open]") || (activo instanceof HTMLElement && activo.matches("input, textarea, select"))) return;
       ultima = Date.now();
       router.refresh();
     };

@@ -266,3 +266,13 @@ export function IconoSalir({ tam }: Props) {
     </Icono>
   );
 }
+
+/** Escudo: algo que espera autorización. */
+export function IconoEscudo({ tam }: Props) {
+  return (
+    <Icono tam={tam}>
+      <path d="M8 2l5 2v4c0 3.2-2.2 5.3-5 6-2.8-.7-5-2.8-5-6V4z" />
+      <path d="M8 5.6v3M8 11h.01" />
+    </Icono>
+  );
+}

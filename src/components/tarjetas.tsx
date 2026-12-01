@@ -9,7 +9,9 @@ import {
   type ResumenPedidos,
   type ResumenProduccion,
   type ResumenRastreo,
+  type SolicitudOC,
 } from "@/lib/paneles";
+import { PorAutorizar } from "@/components/solicitudes";
 import { IconoAlerta, IconoCaja, IconoCamion, IconoFlecha, IconoPalomita, IconoReloj } from "@/components/iconos";
 
 /* ── Piezas chicas ──────────────────────────────────────────────────────── */
@@ -118,16 +120,38 @@ function Marco<T>({ fuente, lectura, children }: { fuente: Fuente; lectura: Lect
 
 /* ── Lo que hay que ver primero ─────────────────────────────────────────── */
 
-export function LoQueHayQueVer({ lista, nombres, leidos }: { lista: Pendiente[]; nombres: Record<Fuente["clave"], string>; leidos: number }) {
+export function LoQueHayQueVer({
+  lista,
+  nombres,
+  leidos,
+  solicitudes = [],
+  puedeAutorizar = false,
+}: {
+  lista: Pendiente[];
+  nombres: Record<Fuente["clave"], string>;
+  leidos: number;
+  /** Cambios de orden de compra de Producción: van primero. */
+  solicitudes?: SolicitudOC[];
+  puedeAutorizar?: boolean;
+}) {
+  const porAutorizar = solicitudes.filter((solicitud) => solicitud.estado === "pendiente").length;
   return (
     <section aria-labelledby="titulo-pendientes" className="tarjeta overflow-hidden">
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200/80 px-4 py-3.5 sm:px-5">
-        <h2 id="titulo-pendientes" className="text-lg font-bold tracking-[-0.02em] text-marca-950">Lo que hay que ver</h2>
+        <h2 id="titulo-pendientes" className="flex flex-wrap items-center gap-2 text-lg font-bold tracking-[-0.02em] text-marca-950">
+          Lo que hay que ver
+          {porAutorizar > 0 ? (
+            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold tracking-normal text-amber-900 ring-1 ring-amber-200">
+              {porAutorizar} por autorizar
+            </span>
+          ) : null}
+        </h2>
         <p className="text-xs text-slate-500">
           {leidos === 3 ? "De los tres paneles" : leidos === 0 ? "No se pudo leer ningún panel" : `De ${leidos} de los 3 paneles`}
         </p>
       </div>
-      {lista.length === 0 ? (
+      <PorAutorizar solicitudes={solicitudes} puedeAutorizar={puedeAutorizar} />
+      {lista.length === 0 && solicitudes.length > 0 ? null : lista.length === 0 ? (
         <p className="flex items-center gap-2.5 px-4 py-4 text-sm font-semibold text-emerald-800 sm:px-5">
           <span className="flex size-7 items-center justify-center rounded-full bg-emerald-100"><IconoPalomita tam={15} /></span>
           {leidos === 0 ? "Sin datos por ahora." : "Todo en orden. No hay nada atorado."}

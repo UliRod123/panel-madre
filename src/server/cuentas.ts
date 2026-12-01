@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requerirDueno } from "@/lib/sesion";
-import { alternarCuenta, cambiarPin, crearCuenta } from "@/lib/cuentas";
+import { alternarAutorizaOC, alternarCuenta, cambiarPin, crearCuenta } from "@/lib/cuentas";
 import { conMensaje, mensajeDeError, textoRequerido } from "@/lib/formulario";
 
 const CUENTAS = "/panel/cuentas";
@@ -45,5 +45,13 @@ export async function activarODesactivar(datos: FormData) {
   await guardarYVolver(async () => {
     const activa = await alternarCuenta(textoRequerido(datos, "cuentaId", "la cuenta", 40), sesion.id);
     return activa ? "Cuenta activada." : "Cuenta desactivada: ya no puede entrar.";
+  });
+}
+
+export async function autorizaCambiosOC(datos: FormData) {
+  await requerirDueno();
+  await guardarYVolver(async () => {
+    const autoriza = await alternarAutorizaOC(textoRequerido(datos, "cuentaId", "la cuenta", 40));
+    return autoriza ? "Ahora autoriza los cambios de orden de compra de Producción." : "Ya no autoriza cambios de orden de compra.";
   });
 }
