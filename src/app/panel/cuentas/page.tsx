@@ -19,8 +19,8 @@ export default async function PaginaCuentas({ searchParams }: PageProps<"/panel/
       <div>
         <h1 className="text-2xl font-bold tracking-[-0.03em] text-marca-950 sm:text-3xl">Cuentas</h1>
         <p className="text-sm text-slate-600">
-          Quién puede entrar al panel madre. Todas ven lo mismo; solo el dueño da de alta y cambia PIN. Quien tiene «Autoriza cambios de OC»
-          (Meche) contesta los cambios de orden de compra que piden en Producción.
+          Quién puede entrar al panel madre. Todas ven lo mismo; solo el dueño da de alta y cambia PIN. Quien tiene «Autoriza cambios»
+          (Meche) contesta los cambios de orden de compra de Producción y las rutas que manda Samuel en Rastreo; el dueño también.
         </p>
       </div>
 
@@ -48,7 +48,7 @@ export default async function PaginaCuentas({ searchParams }: PageProps<"/panel/
                   {!cuenta.activa ? <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-bold text-slate-700">Desactivada</span> : null}
                   {frenada ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">Frenada por intentos</span> : null}
                   {cuenta.autorizaCambiosOC ? (
-                    <span className="rounded-full bg-turquesa-50 px-2 py-0.5 text-xs font-bold text-turquesa-800 ring-1 ring-turquesa-200">Autoriza cambios de OC</span>
+                    <span className="rounded-full bg-turquesa-50 px-2 py-0.5 text-xs font-bold text-turquesa-800 ring-1 ring-turquesa-200">Autoriza cambios</span>
                   ) : null}
                   {cuenta.id === sesion.id ? <span className="text-xs text-slate-500">(tú)</span> : null}
                 </div>
@@ -66,7 +66,7 @@ export default async function PaginaCuentas({ searchParams }: PageProps<"/panel/
                   <form action={autorizaCambiosOC}>
                     <input type="hidden" name="cuentaId" value={cuenta.id} />
                     <BotonEnviar className="capsula capsula-sm capsula-normal h-11" textoGuardando="Guardando…">
-                      {cuenta.autorizaCambiosOC ? "Ya no autoriza OC" : "Autoriza cambios de OC"}
+                      {cuenta.autorizaCambiosOC ? "Ya no autoriza cambios" : "Autoriza cambios"}
                     </BotonEnviar>
                   </form>
                   {cuenta.id !== sesion.id ? (

@@ -10,8 +10,23 @@ con su usuario y su PIN, y todos ven lo mismo.
   panel con sus cifras de hoy y el botón **Abrir** que lleva a ese panel.
   Se actualiza sola cada minuto mientras se tenga a la vista.
 - **/panel/cuentas** (solo el dueño): dar de alta a las jefas, cambiar PIN,
-  desactivar cuentas y decir quién **autoriza cambios de OC** (de inicio,
-  Meche).
+  desactivar cuentas y decir quién **autoriza cambios** (OC de Producción y
+  rutas de Rastreo; de inicio, Meche; el dueño siempre puede).
+
+## Lo que hay que ver: un renglón por cosa, con su botón
+
+Arriba de las tarjetas, todo lo que pide atención en los tres paneles, lo más
+grave primero, cada renglón con su botón:
+
+- **Por autorizar** (se contesta aquí mismo): los cambios de orden de compra de
+  Producción y las **rutas que mandó Samuel** en Rastreo (quién, de qué chofer,
+  para qué día, cuántas paradas y folios; **Ver la ruta**, **Autorizar** —se
+  publica al chofer— o **No autorizar** con una nota).
+- **Lo atorado** en cada panel, con el botón que lleva a resolverlo: *Retomar*,
+  *Cargarlas*, *Asignarlos*, *Contestar*, *Ver en …*.
+
+Las tarjetas de abajo enseñan tres cifras por panel; el detalle (equipo,
+choferes, etapas) se abre al tocarlo.
 
 ## Cambios de orden de compra (Producción)
 
@@ -21,7 +36,7 @@ sale primero en **Lo que hay que ver** («1 por autorizar»): quién la pide, de
 qué OC a cuál, el pedido y el **porqué** en una línea (y un aviso si otra orden
 ya tiene esa OC).
 
-- Quien tiene **Autoriza cambios de OC** (Cuentas) ve **Autorizar** y **No
+- Quien tiene **Autoriza cambios** (Cuentas) y el dueño ven **Autorizar** y **No
   autorizar** (con una nota opcional que le llega a quien la pidió). Las demás
   cuentas la ven sin botones.
 - Lo contestado se queda unos minutos con **Deshacer**, por si se tocó el botón

@@ -1,7 +1,8 @@
 import { connection } from "next/server";
 import { requerirCuenta } from "@/lib/sesion";
 import { leerMensajes } from "@/lib/formulario";
-import { leerLosTres, pendientes } from "@/lib/paneles";
+import { direccionDeRastreo, leerLosTres, pendientes } from "@/lib/paneles";
+import { puedeAutorizar } from "@/lib/solicitudes";
 import { hora } from "@/lib/fechas";
 import { RecargaAutomatica } from "@/components/interacciones";
 import { LoQueHayQueVer, TarjetaPedidos, TarjetaProduccion, TarjetaRastreo } from "@/components/tarjetas";
@@ -18,6 +19,7 @@ export default async function PaginaHoy({ searchParams }: PageProps<"/panel">) {
   const { ok, error } = leerMensajes(await searchParams);
   const lecturas = await leerLosTres();
   const solicitudes = lecturas.produccion.estado === "ok" ? (lecturas.produccion.datos.solicitudes ?? []) : [];
+  const rutas = lecturas.rastreo.estado === "ok" ? (lecturas.rastreo.datos.rutasPorAutorizar ?? []) : [];
   const lista = pendientes(lecturas);
   const leidos = [lecturas.produccion, lecturas.rastreo, lecturas.pedidos].filter((lectura) => lectura.estado === "ok").length;
   const { fuentes } = lecturas;
@@ -45,7 +47,9 @@ export default async function PaginaHoy({ searchParams }: PageProps<"/panel">) {
         leidos={leidos}
         nombres={{ produccion: fuentes.produccion.nombre, rastreo: fuentes.rastreo.nombre, pedidos: fuentes.pedidos.nombre }}
         solicitudes={solicitudes}
-        puedeAutorizar={cuenta.autorizaCambiosOC}
+        rutas={rutas}
+        puedeAutorizar={puedeAutorizar(cuenta)}
+        rastreo={direccionDeRastreo()}
       />
 
       <div className="grid items-start gap-5 lg:grid-cols-2 xl:grid-cols-3">

@@ -9,6 +9,7 @@ import {
   type ResumenPedidos,
   type ResumenProduccion,
   type ResumenRastreo,
+  type RutaPorAutorizar,
   type SolicitudOC,
 } from "@/lib/paneles";
 import { PorAutorizar } from "@/components/solicitudes";
@@ -57,6 +58,19 @@ function Etiqueta({ tono, children }: { tono: keyof typeof TONOS; children: Reac
 
 function Subtitulo({ children }: { children: ReactNode }) {
   return <h3 className="text-xs font-bold tracking-[0.09em] text-slate-500 uppercase">{children}</h3>;
+}
+
+/** Lo que no hace falta ver siempre: cerrado, con su cuenta, y se abre al tocarlo. */
+function Detalle({ titulo, children }: { titulo: ReactNode; children: ReactNode }) {
+  return (
+    <details className="group rounded-xl ring-1 ring-slate-200/70 [&>summary::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+        {titulo}
+        <span className="text-slate-400 transition-transform duration-150 group-open:rotate-90" aria-hidden>›</span>
+      </summary>
+      <div className="border-t border-slate-100">{children}</div>
+    </details>
+  );
 }
 
 const ICONOS: Record<Fuente["clave"], ReactNode> = {
@@ -120,24 +134,35 @@ function Marco<T>({ fuente, lectura, children }: { fuente: Fuente; lectura: Lect
 
 /* ── Lo que hay que ver primero ─────────────────────────────────────────── */
 
+/**
+ * Todo lo que pide atención, un renglón por cosa y con su botón: primero lo
+ * que espera autorización (se contesta aquí mismo), después lo atorado en cada
+ * panel, con el botón que lleva directo a resolverlo.
+ */
 export function LoQueHayQueVer({
   lista,
   nombres,
   leidos,
   solicitudes = [],
+  rutas = [],
   puedeAutorizar = false,
+  rastreo,
 }: {
   lista: Pendiente[];
   nombres: Record<Fuente["clave"], string>;
   leidos: number;
-  /** Cambios de orden de compra de Producción: van primero. */
+  /** Cambios de orden de compra de Producción. */
   solicitudes?: SolicitudOC[];
+  /** Rutas de Rastreo que mandó Samuel. */
+  rutas?: RutaPorAutorizar[];
   puedeAutorizar?: boolean;
+  rastreo: string;
 }) {
-  const porAutorizar = solicitudes.filter((solicitud) => solicitud.estado === "pendiente").length;
+  const porAutorizar = solicitudes.filter((solicitud) => solicitud.estado === "pendiente").length + rutas.length;
+  const nada = lista.length === 0 && solicitudes.length === 0 && rutas.length === 0;
   return (
-    <section aria-labelledby="titulo-pendientes" className="tarjeta overflow-hidden">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-slate-200/80 px-4 py-3.5 sm:px-5">
+    <section aria-labelledby="titulo-pendientes" className="tarjeta overflow-visible [&>ul>li:last-child]:rounded-b-2xl">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-4 py-3 sm:px-5">
         <h2 id="titulo-pendientes" className="flex flex-wrap items-center gap-2 text-lg font-bold tracking-[-0.02em] text-marca-950">
           Lo que hay que ver
           {porAutorizar > 0 ? (
@@ -145,24 +170,33 @@ export function LoQueHayQueVer({
               {porAutorizar} por autorizar
             </span>
           ) : null}
+          {lista.length > 0 ? (
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-bold tracking-normal text-slate-700 ring-1 ring-slate-200">
+              {lista.length} {lista.length === 1 ? "pendiente" : "pendientes"}
+            </span>
+          ) : null}
         </h2>
         <p className="text-xs text-slate-500">
           {leidos === 3 ? "De los tres paneles" : leidos === 0 ? "No se pudo leer ningún panel" : `De ${leidos} de los 3 paneles`}
         </p>
       </div>
-      <PorAutorizar solicitudes={solicitudes} puedeAutorizar={puedeAutorizar} />
-      {lista.length === 0 && solicitudes.length > 0 ? null : lista.length === 0 ? (
+      {nada ? (
         <p className="flex items-center gap-2.5 px-4 py-4 text-sm font-semibold text-emerald-800 sm:px-5">
           <span className="flex size-7 items-center justify-center rounded-full bg-emerald-100"><IconoPalomita tam={15} /></span>
           {leidos === 0 ? "Sin datos por ahora." : "Todo en orden. No hay nada atorado."}
         </p>
       ) : (
         <ul className="divide-y divide-slate-100">
+          <PorAutorizar solicitudes={solicitudes} rutas={rutas} puedeAutorizar={puedeAutorizar} rastreo={rastreo} />
           {lista.map((pendiente) => (
-            <li key={`${pendiente.panel}-${pendiente.texto}`} className="flex items-center gap-3 px-4 py-2.5 text-sm sm:px-5">
+            <li key={`${pendiente.panel}-${pendiente.texto}`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-sm sm:px-5">
               <span className={`size-2.5 flex-none rounded-full ${pendiente.tono === "mal" ? "bg-rose-500" : "bg-amber-400"}`} aria-hidden />
-              <span className="min-w-0 flex-1 font-semibold text-slate-800">{pendiente.texto}</span>
-              <span className="flex-none text-xs font-bold text-slate-500">{nombres[pendiente.panel]}</span>
+              <span className="min-w-0 flex-1 basis-48 font-semibold text-slate-800">{pendiente.texto}</span>
+              <span className="hidden flex-none text-xs font-bold text-slate-500 sm:inline">{nombres[pendiente.panel]}</span>
+              <a href={pendiente.enlace} target="_blank" rel="noopener" className="capsula capsula-sm capsula-normal flex-none">
+                {pendiente.accion}
+                <IconoFlecha tam={13} />
+              </a>
             </li>
           ))}
         </ul>
@@ -218,21 +252,19 @@ export function TarjetaProduccion({ fuente, lectura }: { fuente: Fuente; lectura
               <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600 ring-1 ring-slate-200/70">No hay pedido en curso ahorita.</p>
             )}
 
-            <div className="grid grid-cols-2 gap-2.5">
-              <Cifra etiqueta="Piezas hoy" valor={r.equipo.piezasHoy.toLocaleString("es-MX")} detalle={`${cantidad(r.equipo.total, "persona")} en el equipo`} />
-              <Cifra etiqueta="Rendimiento" valor={porcentaje(r.equipo.rendimientoPromedio)} detalle="promedio contra la meta" tono={tonoRendimiento(r.equipo.rendimientoPromedio)} />
-              <Cifra etiqueta="Terminados hoy" valor={r.pedidos.terminadosHoy} detalle={`${r.pedidos.piezasTerminadasHoy.toLocaleString("es-MX")} piezas`} />
+            <div className="grid grid-cols-3 gap-2">
+              <Cifra etiqueta="Piezas hoy" valor={r.equipo.piezasHoy.toLocaleString("es-MX")} detalle={`${r.equipo.trabajando} trabajando`} />
+              <Cifra etiqueta="Terminados" valor={r.pedidos.terminadosHoy} detalle="pedidos hoy" />
               <Cifra
                 etiqueta="En cola"
                 valor={r.pedidos.enCola}
-                detalle={[r.pedidos.enEspera ? `${r.pedidos.enEspera} en espera` : "", r.pedidos.suspendidos ? `${r.pedidos.suspendidos} suspendido${r.pedidos.suspendidos === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") || "esperando turno"}
+                detalle={r.pedidos.enEspera ? `${r.pedidos.enEspera} en espera` : "esperan turno"}
               />
             </div>
 
             {r.personas.length ? (
-              <div className="space-y-2">
-                <Subtitulo>Equipo de hoy</Subtitulo>
-                <ul className="divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200/70">
+              <Detalle titulo={<>Equipo de hoy <span className="font-normal text-slate-500">· {cantidad(r.personas.length, "persona")}</span></>}>
+                <ul className="divide-y divide-slate-100">
                   {r.personas.map((persona) => (
                     <li key={persona.nombre} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-sm sm:flex-nowrap">
                       <span className="min-w-0 basis-full truncate font-semibold text-slate-800 sm:flex-1 sm:basis-auto">{persona.nombre}</span>
@@ -247,8 +279,8 @@ export function TarjetaProduccion({ fuente, lectura }: { fuente: Fuente; lectura
                     </li>
                   ))}
                 </ul>
-                <p className="text-xs text-slate-500">Piezas que terminó hoy y su rendimiento contra la meta de la marca.</p>
-              </div>
+                <p className="border-t border-slate-100 px-3 py-2 text-xs text-slate-500">Piezas que terminó hoy y su rendimiento contra la meta.</p>
+              </Detalle>
             ) : null}
           </>
         );
@@ -282,17 +314,15 @@ export function TarjetaRastreo({ fuente, lectura }: { fuente: Fuente; lectura: L
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            <Cifra etiqueta="Folios del día" valor={r.folios.total} detalle={r.folios.sinRuta ? `${r.folios.sinRuta} sin ruta` : "todos con ruta"} />
-            <Cifra etiqueta="Entregados" valor={r.folios.entregados} detalle={r.folios.total ? `de ${r.folios.total}` : "sin capturas"} tono="text-emerald-700" />
-            <Cifra etiqueta="Por entregar" valor={r.folios.porEntregar} />
-            <Cifra etiqueta="Con problema" valor={r.folios.conProblema} tono={r.folios.conProblema ? "text-rose-700" : "text-slate-900"} detalle={r.folios.conProblema ? "requieren seguimiento" : "sin incidencias"} />
+          <div className="grid grid-cols-3 gap-2">
+            <Cifra etiqueta="Folios" valor={r.folios.total} detalle={r.folios.sinRuta ? `${r.folios.sinRuta} sin ruta` : "todos con ruta"} />
+            <Cifra etiqueta="Entregados" valor={r.folios.entregados} detalle={`${r.folios.porEntregar} por entregar`} tono="text-emerald-700" />
+            <Cifra etiqueta="Problema" valor={r.folios.conProblema} tono={r.folios.conProblema ? "text-rose-700" : "text-slate-900"} detalle={r.folios.conProblema ? "dar seguimiento" : "sin incidencias"} />
           </div>
 
           {r.rutas.length ? (
-            <div className="space-y-2">
-              <Subtitulo>Choferes</Subtitulo>
-              <ul className="divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200/70">
+            <Detalle titulo={<>Choferes <span className="font-normal text-slate-500">· {r.rutas.filter((ruta) => ruta.estado === "EN_CURSO").length} en la calle de {r.rutas.length}</span></>}>
+              <ul className="divide-y divide-slate-100">
                 {r.rutas.map((ruta) => (
                   <li key={`${ruta.chofer}-${ruta.iniciadaEn}`} className="flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-sm sm:flex-nowrap">
                     <span className="min-w-0 basis-full truncate font-semibold text-slate-800 sm:flex-1 sm:basis-auto">{ruta.chofer}</span>
@@ -306,7 +336,7 @@ export function TarjetaRastreo({ fuente, lectura }: { fuente: Fuente; lectura: L
                   </li>
                 ))}
               </ul>
-            </div>
+            </Detalle>
           ) : (
             <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm font-semibold text-slate-600 ring-1 ring-slate-200/70">
               {r.borradores ? "Las rutas de hoy todavía se están armando." : "No hay rutas publicadas hoy."}
@@ -314,9 +344,8 @@ export function TarjetaRastreo({ fuente, lectura }: { fuente: Fuente; lectura: L
           )}
 
           {r.incidencias.length ? (
-            <div className="space-y-2">
-              <Subtitulo>No se pudo / a medias</Subtitulo>
-              <ul className="space-y-1.5">
+            <Detalle titulo={<span className="text-rose-800">No se pudo o a medias · {r.incidencias.length}</span>}>
+              <ul className="space-y-1.5 p-2">
                 {r.incidencias.slice(0, 4).map((incidencia, indice) => (
                   <li key={`${incidencia.titulo}-${indice}`} className="rounded-lg bg-rose-50/70 px-3 py-2 text-sm ring-1 ring-rose-100">
                     <p className="font-semibold text-slate-800">
@@ -326,7 +355,7 @@ export function TarjetaRastreo({ fuente, lectura }: { fuente: Fuente; lectura: L
                   </li>
                 ))}
               </ul>
-            </div>
+            </Detalle>
           ) : null}
         </>
       )}
@@ -354,16 +383,14 @@ export function TarjetaPedidos({ fuente, lectura }: { fuente: Fuente; lectura: L
         const mayor = Math.max(1, ...ETAPAS.map((etapa) => r.porEtapa[etapa.id] ?? 0));
         return (
           <>
-            <div className="grid grid-cols-2 gap-2.5">
-              <Cifra etiqueta="En proceso" valor={r.activos} detalle="sin enviar ni cancelar" />
-              <Cifra etiqueta="Atrasados" valor={r.atrasados} tono={r.atrasados ? "text-rose-700" : "text-slate-900"} detalle={r.vencenHoy ? `${r.vencenHoy} vence${r.vencenHoy === 1 ? "" : "n"} hoy` : "pasó su fecha límite"} />
-              <Cifra etiqueta="Entraron hoy" valor={r.entraronHoy} />
-              <Cifra etiqueta="Enviados hoy" valor={r.enviadosHoy} tono="text-emerald-700" detalle={r.canceladosHoy ? `${r.canceladosHoy} cancelado${r.canceladosHoy === 1 ? "" : "s"}` : undefined} />
+            <div className="grid grid-cols-3 gap-2">
+              <Cifra etiqueta="En proceso" valor={r.activos} detalle={`${r.entraronHoy} entraron hoy`} />
+              <Cifra etiqueta="Atrasados" valor={r.atrasados} tono={r.atrasados ? "text-rose-700" : "text-slate-900"} detalle={r.vencenHoy ? `${r.vencenHoy} vence${r.vencenHoy === 1 ? "" : "n"} hoy` : "fuera de fecha"} />
+              <Cifra etiqueta="Enviados" valor={r.enviadosHoy} tono="text-emerald-700" detalle="hoy" />
             </div>
 
-            <div className="space-y-2">
-              <Subtitulo>Dónde están</Subtitulo>
-              <ul className="space-y-2">
+            <Detalle titulo={<>Dónde están <span className="font-normal text-slate-500">· {r.activos} en proceso</span></>}>
+              <ul className="space-y-2 p-3">
                 {ETAPAS.map((etapa) => {
                   const numero = r.porEtapa[etapa.id] ?? 0;
                   return (
@@ -377,14 +404,14 @@ export function TarjetaPedidos({ fuente, lectura }: { fuente: Fuente; lectura: L
                   );
                 })}
               </ul>
-              {r.solicitudesAbiertas ? <p className="text-xs text-slate-500">{cantidad(r.solicitudesAbiertas, "solicitud", "solicitudes")} (guía, recibo…) sin contestar.</p> : null}
-            </div>
+              {r.solicitudesAbiertas ? <p className="px-3 pb-3 text-xs text-slate-500">{cantidad(r.solicitudesAbiertas, "solicitud", "solicitudes")} (guía, recibo…) sin contestar.</p> : null}
+            </Detalle>
 
             {r.masAtrasados.length ? (
               <div className="space-y-2">
                 <Subtitulo>Los más atrasados</Subtitulo>
                 <ul className="divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200/70">
-                  {r.masAtrasados.map((pedido) => (
+                  {r.masAtrasados.slice(0, 3).map((pedido) => (
                     <li key={pedido.id}>
                       <a href={enlaceDePedido(pedido.id)} target="_blank" rel="noopener" className="fila px-3 py-2 text-sm text-slate-800 sm:px-3">
                         <span className="flex-none font-bold text-marca-800">{pedido.folio}</span>
