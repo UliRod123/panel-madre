@@ -10,7 +10,28 @@ con su usuario y su PIN, y todos ven lo mismo.
   panel con sus cifras de hoy y el botón **Abrir** que lleva a ese panel.
   Se actualiza sola cada minuto mientras se tenga a la vista.
 - **/panel/cuentas** (solo el dueño): dar de alta a las jefas, cambiar PIN,
-  desactivar cuentas.
+  desactivar cuentas y decir quién **autoriza cambios de OC** (de inicio,
+  Meche).
+
+## Cambios de orden de compra (Producción)
+
+En Producción la orden de compra de un pedido no se cambia directo: Marisol la
+pide («⋯ › Cambiar orden de compra») con la OC correcta y un motivo breve. Aquí
+sale primero en **Lo que hay que ver** («1 por autorizar»): quién la pide, de
+qué OC a cuál, el pedido y el **porqué** en una línea (y un aviso si otra orden
+ya tiene esa OC).
+
+- Quien tiene **Autoriza cambios de OC** (Cuentas) ve **Autorizar** y **No
+  autorizar** (con una nota opcional que le llega a quien la pidió). Las demás
+  cuentas la ven sin botones.
+- Lo contestado se queda unos minutos con **Deshacer**, por si se tocó el botón
+  equivocado.
+- Es lo único que el panel madre contesta en otro panel: manda la respuesta a
+  `POST /api/solicitudes/[id]` de Producción con la misma
+  `RESUMEN_SECRETO_PRODUCCION`, y Producción revisa que nadie conteste la suya
+  (por usuario y nombre) y cambia la OC. Aquí no se guarda nada
+  (`src/lib/solicitudes.ts`).
+- Prueba: `npx tsx --conditions=react-server .pruebas/cambios-de-oc.ts`.
 
 ## Cómo funciona
 
@@ -71,7 +92,8 @@ npm run dev
 datos, apuntar `PRODUCCION_URL` / `RASTREO_URL` a los otros paneles corriendo en
 local con la misma `RESUMEN_SECRETO`.
 
-Pruebas (cuentas, freno de PIN, lectura de los tres con un panel caído):
+Pruebas (cuentas, freno de PIN, lectura de los tres con un panel caído; y los
+cambios de OC con un Producción simulado en `.pruebas/cambios-de-oc.ts`):
 
 ```bash
 npx tsx --conditions=react-server .pruebas/cuentas-y-resumen.ts

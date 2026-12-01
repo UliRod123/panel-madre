@@ -13,7 +13,35 @@ import "server-only";
 
    Los tipos de abajo repiten lo que manda cada panel (su `src/lib/resumen.ts`
    y la migración 0058 de Pedidos). Si allá cambia algo, se cambia aquí.
+
+   Lo único que el panel madre contesta (no solo lee) son los cambios de orden
+   de compra de Producción: ver `src/lib/solicitudes.ts`.
    ========================================================================== */
+
+/**
+ * Un cambio de orden de compra que pidieron en Producción (Marisol) y espera
+ * que Meche lo autorice; o uno que se contestó hace unos minutos (se puede
+ * deshacer).
+ */
+export type SolicitudOC = {
+  id: string;
+  pedido: number;
+  marca: string;
+  piezas: number;
+  ocAntes: string | null;
+  ocNueva: string;
+  /** Breve: por qué se pide. */
+  motivo: string;
+  pedidaPor: string;
+  creadaEn: string;
+  /** Otros pedidos que ya tienen la OC nueva. */
+  ocRepetidaEn: number[];
+  estado: "pendiente" | "autorizada" | "rechazada";
+  respondidaPor: string | null;
+  respondidaEn: string | null;
+  nota: string | null;
+  sePuedeDeshacer: boolean;
+};
 
 export type ResumenProduccion = {
   panel: "produccion";
@@ -56,6 +84,8 @@ export type ResumenProduccion = {
     piezasHoy: number;
     rendimientoHoy: number | null;
   }[];
+  /** Opcional: una versión de Producción de antes de los cambios de OC no lo manda. */
+  solicitudes?: SolicitudOC[];
 };
 
 export type ResumenRastreo = {
@@ -116,8 +146,13 @@ export type Fuente = {
 
 const sinDiagonal = (url: string) => url.replace(/\/+$/, "");
 
+/** La dirección de Producción (sin `/panel` ni `/api`). */
+export function direccionDeProduccion(): string {
+  return sinDiagonal(process.env.PRODUCCION_URL || "https://controldeproduccion.vercel.app");
+}
+
 export function fuentes(): Record<Fuente["clave"], Fuente> {
-  const produccion = sinDiagonal(process.env.PRODUCCION_URL || "https://controldeproduccion.vercel.app");
+  const produccion = direccionDeProduccion();
   const rastreo = sinDiagonal(process.env.RASTREO_URL || "https://panel-de-rastreo.vercel.app");
   const pedidos = sinDiagonal(process.env.PEDIDOS_URL || "https://franjalc-pedidos.vercel.app");
   return {

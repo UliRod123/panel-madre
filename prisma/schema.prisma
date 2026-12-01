@@ -13,15 +13,18 @@ datasource db {
 
 /// Quien entra al panel madre con su usuario y su PIN.
 model Cuenta {
-  id               String    @id @default(cuid())
-  nombre           String
-  usuario          String    @unique // clave corta de acceso, ej. "meche"
-  pinHash          String
+  id                String    @id @default(cuid())
+  nombre            String
+  usuario           String    @unique // clave corta de acceso, ej. "meche"
+  pinHash           String
   /// El dueño: además de ver, da de alta cuentas, cambia PIN y las desactiva.
-  esDueno          Boolean   @default(false)
-  activa           Boolean   @default(true)
+  esDueno           Boolean   @default(false)
+  /// Autoriza (o no) los cambios de orden de compra que piden en Producción.
+  /// De inicio, Meche. El dueño lo cambia en Cuentas.
+  autorizaCambiosOC Boolean   @default(false)
+  activa            Boolean   @default(true)
   /// Freno para quien prueba PIN tras PIN.
-  intentosFallidos Int       @default(0)
-  bloqueadaHasta   DateTime?
-  creadaEn         DateTime  @default(now())
+  intentosFallidos  Int       @default(0)
+  bloqueadaHasta    DateTime?
+  creadaEn          DateTime  @default(now())
 }

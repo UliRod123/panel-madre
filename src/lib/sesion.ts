@@ -6,7 +6,7 @@ import { COOKIE_SESION, firmarSesion, verificarSesion, type Sesion } from "@/lib
 
 export type { Sesion };
 
-export type CuentaEnSesion = Sesion & { esDueno: boolean };
+export type CuentaEnSesion = Sesion & { esDueno: boolean; autorizaCambiosOC: boolean };
 
 export async function sesionActual(): Promise<Sesion | null> {
   const almacen = await cookies();
@@ -38,9 +38,12 @@ export async function cerrarSesion(): Promise<void> {
 export async function requerirCuenta(): Promise<CuentaEnSesion> {
   const sesion = await sesionActual();
   if (!sesion) redirect("/entrar");
-  const cuenta = await prisma.cuenta.findUnique({ where: { id: sesion.id }, select: { activa: true, esDueno: true, nombre: true } });
+  const cuenta = await prisma.cuenta.findUnique({
+    where: { id: sesion.id },
+    select: { activa: true, esDueno: true, nombre: true, autorizaCambiosOC: true },
+  });
   if (!cuenta?.activa) redirect("/entrar");
-  return { ...sesion, nombre: cuenta.nombre, esDueno: cuenta.esDueno };
+  return { ...sesion, nombre: cuenta.nombre, esDueno: cuenta.esDueno, autorizaCambiosOC: cuenta.autorizaCambiosOC };
 }
 
 /** Solo el dueño reparte accesos. A los demás se les regresa al resumen. */

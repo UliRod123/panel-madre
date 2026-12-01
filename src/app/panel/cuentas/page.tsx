@@ -1,7 +1,7 @@
 import { requerirDueno } from "@/lib/sesion";
 import { listarCuentas } from "@/lib/cuentas";
 import { leerMensajes } from "@/lib/formulario";
-import { activarODesactivar, darDeAlta, nuevoPin } from "@/server/cuentas";
+import { activarODesactivar, autorizaCambiosOC, darDeAlta, nuevoPin } from "@/server/cuentas";
 import { BotonEnviar } from "@/components/interacciones";
 import { IconoCandado, IconoMas } from "@/components/iconos";
 
@@ -19,7 +19,8 @@ export default async function PaginaCuentas({ searchParams }: PageProps<"/panel/
       <div>
         <h1 className="text-2xl font-bold tracking-[-0.03em] text-marca-950 sm:text-3xl">Cuentas</h1>
         <p className="text-sm text-slate-600">
-          Quién puede entrar al panel madre. Todas ven lo mismo; solo el dueño da de alta y cambia PIN.
+          Quién puede entrar al panel madre. Todas ven lo mismo; solo el dueño da de alta y cambia PIN. Quien tiene «Autoriza cambios de OC»
+          (Meche) contesta los cambios de orden de compra que piden en Producción.
         </p>
       </div>
 
@@ -46,6 +47,9 @@ export default async function PaginaCuentas({ searchParams }: PageProps<"/panel/
                   {cuenta.esDueno ? <span className="rounded-full bg-marca-900 px-2 py-0.5 text-xs font-bold text-white">Dueño</span> : null}
                   {!cuenta.activa ? <span className="rounded-full bg-slate-200 px-2 py-0.5 text-xs font-bold text-slate-700">Desactivada</span> : null}
                   {frenada ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">Frenada por intentos</span> : null}
+                  {cuenta.autorizaCambiosOC ? (
+                    <span className="rounded-full bg-turquesa-50 px-2 py-0.5 text-xs font-bold text-turquesa-800 ring-1 ring-turquesa-200">Autoriza cambios de OC</span>
+                  ) : null}
                   {cuenta.id === sesion.id ? <span className="text-xs text-slate-500">(tú)</span> : null}
                 </div>
                 <div className="flex flex-wrap items-end gap-2">
@@ -57,6 +61,12 @@ export default async function PaginaCuentas({ searchParams }: PageProps<"/panel/
                     </div>
                     <BotonEnviar className="capsula capsula-sm capsula-normal h-11" icono={<IconoCandado tam={14} />}>
                       Cambiar PIN
+                    </BotonEnviar>
+                  </form>
+                  <form action={autorizaCambiosOC}>
+                    <input type="hidden" name="cuentaId" value={cuenta.id} />
+                    <BotonEnviar className="capsula capsula-sm capsula-normal h-11" textoGuardando="Guardando…">
+                      {cuenta.autorizaCambiosOC ? "Ya no autoriza OC" : "Autoriza cambios de OC"}
                     </BotonEnviar>
                   </form>
                   {cuenta.id !== sesion.id ? (

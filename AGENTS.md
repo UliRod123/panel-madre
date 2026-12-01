@@ -21,7 +21,10 @@ Next.js 16 (App Router, server actions), Prisma 7 + Postgres, en Vercel.
   pide a cada uno su resumen (`/api/resumen` en Producción y Rastreo, la
   función `resumen-madre` en Pedidos) con una clave compartida. Lo que se ve
   aquí y lo que manda cada panel están en `src/lib/paneles.ts`; si un panel
-  cambia su resumen, se cambian los tipos aquí.
+  cambia su resumen, se cambian los tipos aquí. **Única excepción:** contestar
+  los cambios de orden de compra de Producción (Marisol pide, Meche autoriza),
+  en `src/lib/solicitudes.ts`, con la misma clave y solo desde cuentas con
+  `autorizaCambiosOC`. Producción decide y guarda; aquí no se guarda nada.
 - **Un panel caído no tumba a los demás**: cada lectura va por su lado y su
   tarjeta dice qué pasó.
 - **La lógica vive en `src/lib/`**. Las acciones de `src/server/` solo leen el
