@@ -115,7 +115,10 @@ export default async function PaginaEspecialistas({ searchParams }: PageProps<"/
             <details className="tarjeta group overflow-visible [&>summary::-webkit-details-marker]:hidden">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3.5 sm:px-5">
                 <span className="text-lg font-bold text-marca-950">
-                  Sin acceso <span className="text-sm font-normal text-slate-500">· {sinAcceso.length} no aprobados o con el acceso quitado</span>
+                  Sin acceso{" "}
+                  <span className="text-sm font-normal text-slate-500">
+                    · {sinAcceso.length} {sinAcceso.length === 1 ? "no aprobado o con el acceso quitado" : "no aprobados o con el acceso quitado"}
+                  </span>
                 </span>
                 <span className="text-slate-400 transition-transform duration-150 group-open:rotate-90" aria-hidden>›</span>
               </summary>
