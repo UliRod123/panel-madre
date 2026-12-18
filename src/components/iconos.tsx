@@ -276,3 +276,15 @@ export function IconoEscudo({ tam }: Props) {
     </Icono>
   );
 }
+
+/** Unos lentes: los especialistas (ópticas y optometristas) de la web. */
+export function IconoLentes({ tam }: Props) {
+  return (
+    <Icono tam={tam}>
+      <circle cx="4.5" cy="9.4" r="2.6" />
+      <circle cx="11.5" cy="9.4" r="2.6" />
+      <path d="M7.1 9.1c.6-.5 1.2-.5 1.8 0" />
+      <path d="M1.9 9.2L1.3 5.4l1.6-1.1M14.1 9.2l.6-3.8-1.6-1.1" />
+    </Icono>
+  );
+}

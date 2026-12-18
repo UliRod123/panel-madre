@@ -1,22 +1,25 @@
 import type { ReactNode } from "react";
-import type { RutaPorAutorizar, SolicitudOC } from "@/lib/paneles";
+import Link from "next/link";
+import type { Especialista, RutaPorAutorizar, SolicitudOC } from "@/lib/paneles";
 import { claveHoy, fechaLarga, hora } from "@/lib/fechas";
-import { contestarCambioOCAccion, contestarRutaAccion } from "@/server/solicitudes";
+import { contestarCambioOCAccion, contestarEspecialistaAccion, contestarRutaAccion } from "@/server/solicitudes";
 import { BotonEnviar } from "@/components/interacciones";
-import { IconoCamion, IconoEquis, IconoEscudo, IconoFlecha, IconoPalomita } from "@/components/iconos";
+import { IconoAlerta, IconoCamion, IconoEquis, IconoEscudo, IconoFlecha, IconoLentes, IconoPalomita } from "@/components/iconos";
 
 /* ============================================================================
    Por autorizar: un renglón por cosa, con sus botones ahí mismo
 
    - Cambios de orden de compra de Producción (Marisol pide, Meche autoriza).
    - Rutas de Rastreo que mandó Samuel (al autorizarlas se publican al chofer).
+   - Especialistas que se registraron en la web de Pedidos (al aprobarlos ya
+     pueden pedir).
 
    Lo que se ve es lo justo para decidir: quién, qué y por qué en una línea.
    "No autorizar" abre una notita opcional que le llega a quien lo pidió. Lo
    que se contestó hace unos minutos (OC) sigue a la vista con "Deshacer".
    ========================================================================== */
 
-function haceCuanto(iso: string, ahora: number): string {
+export function haceCuanto(iso: string, ahora: number): string {
   const minutos = Math.max(0, Math.round((ahora - new Date(iso).getTime()) / 60_000));
   if (minutos < 1) return "hace un momento";
   if (minutos < 60) return `hace ${minutos} min`;
@@ -69,34 +72,68 @@ function Renglon({
 }
 
 /** "No autorizar": un botón que abre la notita opcional y el botón de confirmar. */
-function NoAutorizar({ accion, campo, id, para }: { accion: (datos: FormData) => Promise<void>; campo: string; id: string; para: string }) {
+export function NoAutorizar({
+  accion,
+  campo,
+  id,
+  para,
+  aviso = `le llega a ${para}`,
+  texto = "No autorizar",
+  ocultos,
+}: {
+  accion: (datos: FormData) => Promise<void>;
+  campo: string;
+  id: string;
+  para?: string;
+  /** Quién ve la nota, entre paréntesis. */
+  aviso?: string;
+  texto?: string;
+  /** Más campos ocultos (por ejemplo, a qué pantalla volver). */
+  ocultos?: ReactNode;
+}) {
   return (
     <details className="no-autorizar relative">
-      <summary className="capsula capsula-sm capsula-normal list-none text-rose-700 [&::-webkit-details-marker]:hidden">No autorizar</summary>
+      <summary className="capsula capsula-sm capsula-normal list-none text-rose-700 [&::-webkit-details-marker]:hidden">{texto}</summary>
       <form
         action={accion}
         className="absolute top-full right-0 z-30 mt-2 w-[min(20rem,calc(100vw-2.5rem))] space-y-2 rounded-xl border border-slate-200 bg-white p-3 shadow-[0_18px_40px_-20px_rgb(11_30_49/0.5)]"
       >
         <input type="hidden" name={campo} value={id} />
         <input type="hidden" name="accion" value="rechazar" />
+        {ocultos}
         <label className="block text-xs font-bold text-slate-700" htmlFor={`nota-${id}`}>
-          ¿Por qué no? <span className="font-normal text-slate-500">(opcional, le llega a {para})</span>
+          ¿Por qué no? <span className="font-normal text-slate-500">(opcional, {aviso})</span>
         </label>
         <input id={`nota-${id}`} name="nota" className="campo" maxLength={160} placeholder="Escríbelo en pocas palabras" />
         <BotonEnviar className="capsula capsula-sm capsula-peligro w-full" icono={<IconoEquis tam={13} />} textoGuardando="Guardando…">
-          No autorizar
+          {texto}
         </BotonEnviar>
       </form>
     </details>
   );
 }
 
-function Autorizar({ accion, campo, id, texto = "Autorizar" }: { accion: (datos: FormData) => Promise<void>; campo: string; id: string; texto?: string }) {
+export function Autorizar({
+  accion,
+  campo,
+  id,
+  texto = "Autorizar",
+  guardando = "Autorizando…",
+  ocultos,
+}: {
+  accion: (datos: FormData) => Promise<void>;
+  campo: string;
+  id: string;
+  texto?: string;
+  guardando?: string;
+  ocultos?: ReactNode;
+}) {
   return (
     <form action={accion}>
       <input type="hidden" name={campo} value={id} />
       <input type="hidden" name="accion" value="autorizar" />
-      <BotonEnviar className="capsula capsula-sm capsula-exito" icono={<IconoPalomita tam={14} />} textoGuardando="Autorizando…">
+      {ocultos}
+      <BotonEnviar className="capsula capsula-sm capsula-exito" icono={<IconoPalomita tam={14} />} textoGuardando={guardando}>
         {texto}
       </BotonEnviar>
     </form>
@@ -106,21 +143,72 @@ function Autorizar({ accion, campo, id, texto = "Autorizar" }: { accion: (datos:
 export function PorAutorizar({
   solicitudes,
   rutas,
+  especialistas = [],
+  especialistasError = null,
   puedeAutorizar,
   rastreo,
 }: {
   solicitudes: SolicitudOC[];
   rutas: RutaPorAutorizar[];
+  /** Quienes se registraron en la web de especialistas y esperan respuesta. */
+  especialistas?: Especialista[];
+  /** Si no se pudo leer la lista de especialistas, por qué. */
+  especialistasError?: string | null;
   puedeAutorizar: boolean;
   /** Dirección de Rastreo, para "Ver la ruta". */
   rastreo: string;
 }) {
-  if (solicitudes.length === 0 && rutas.length === 0) return null;
+  if (solicitudes.length === 0 && rutas.length === 0 && especialistas.length === 0 && !especialistasError) return null;
   const ahora = Date.now();
   const espera = <span className="text-xs font-semibold text-amber-800">Espera a Meche</span>;
 
   return (
     <>
+      {especialistas.map((especialista) => (
+        <Renglon
+          key={especialista.id}
+          icono={<IconoLentes tam={16} />}
+          panel="Pedidos · web"
+          titulo={<>{especialista.nombre} se registró en la web de especialistas</>}
+          detalle={
+            <>
+              {especialista.profesion} · {especialista.negocio} · {especialista.ciudad}, {especialista.entidad} · cédula {especialista.cedula} ·{" "}
+              {haceCuanto(especialista.creadoEn, ahora)}
+            </>
+          }
+          acciones={
+            <>
+              <Link href={`/panel/especialistas#especialista-${especialista.id}`} className="capsula capsula-sm capsula-normal">
+                Ver sus datos
+              </Link>
+              {puedeAutorizar ? (
+                <>
+                  <Autorizar accion={contestarEspecialistaAccion} campo="especialistaId" id={especialista.id} texto="Aprobar" guardando="Aprobando…" />
+                  <NoAutorizar accion={contestarEspecialistaAccion} campo="especialistaId" id={especialista.id} aviso="lo verá en la web" texto="No aprobar" />
+                </>
+              ) : (
+                espera
+              )}
+            </>
+          }
+        />
+      ))}
+
+      {especialistasError ? (
+        <Renglon
+          tono="mal"
+          icono={<IconoAlerta tam={15} />}
+          panel="Pedidos · web"
+          titulo="No se pudo ver si hay especialistas por aprobar"
+          detalle={especialistasError}
+          acciones={
+            <Link href="/panel/especialistas" className="capsula capsula-sm capsula-normal">
+              Ver especialistas
+            </Link>
+          }
+        />
+      ) : null}
+
       {rutas.map((ruta) => (
         <Renglon
           key={ruta.id}

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { IconoHoy, IconoPersona } from "@/components/iconos";
+import { IconoHoy, IconoLentes, IconoPersona } from "@/components/iconos";
 
 /** Las pantallas del panel, como pestañas sobre la barra de arriba. */
 export function Navegacion({ esDueno }: { esDueno: boolean }) {
   const ruta = usePathname();
   const destinos = [
     { href: "/panel", texto: "Hoy", icono: <IconoHoy tam={15} /> },
+    { href: "/panel/especialistas", texto: "Especialistas", icono: <IconoLentes tam={15} /> },
     ...(esDueno ? [{ href: "/panel/cuentas", texto: "Cuentas", icono: <IconoPersona tam={15} /> }] : []),
   ];
   return (

@@ -22,10 +22,13 @@ Next.js 16 (App Router, server actions), Prisma 7 + Postgres, en Vercel.
   función `resumen-madre` en Pedidos) con una clave compartida. Lo que se ve
   aquí y lo que manda cada panel están en `src/lib/paneles.ts`; si un panel
   cambia su resumen, se cambian los tipos aquí. **Únicas excepciones:** contestar
-  los cambios de orden de compra de Producción (Marisol pide, Meche autoriza) y
-  las rutas de Rastreo que manda Samuel, en `src/lib/solicitudes.ts`, con la
-  misma clave de cada panel y solo desde cuentas con `autorizaCambiosOC` o el
-  dueño. El otro panel decide y guarda; aquí no se guarda nada.
+  los cambios de orden de compra de Producción (Marisol pide, Meche autoriza),
+  las rutas de Rastreo que manda Samuel y los registros de especialistas de la
+  web de Pedidos (aprobar, no aprobar, quitar el acceso, contraseña temporal),
+  en `src/lib/solicitudes.ts`, con la misma clave de cada panel y solo desde
+  cuentas con `autorizaCambiosOC` o el dueño. El otro panel decide y guarda;
+  aquí no se guarda nada. La contraseña temporal no va en la URL ni en ningún
+  registro: llega directo a la pantalla de quien la pidió.
 - **Un panel caído no tumba a los demás**: cada lectura va por su lado y su
   tarjeta dice qué pasó.
 - **La lógica vive en `src/lib/`**. Las acciones de `src/server/` solo leen el
