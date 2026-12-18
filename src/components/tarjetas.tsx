@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { hora } from "@/lib/fechas";
 import {
   enlaceDePedido,
+  type Especialista,
   type EtapaPedido,
   type Fuente,
   type Lectura,
@@ -145,6 +146,8 @@ export function LoQueHayQueVer({
   leidos,
   solicitudes = [],
   rutas = [],
+  especialistas = [],
+  especialistasError = null,
   puedeAutorizar = false,
   rastreo,
 }: {
@@ -155,11 +158,14 @@ export function LoQueHayQueVer({
   solicitudes?: SolicitudOC[];
   /** Rutas de Rastreo que mandó Samuel. */
   rutas?: RutaPorAutorizar[];
+  /** Quienes se registraron en la web de especialistas y esperan respuesta. */
+  especialistas?: Especialista[];
+  especialistasError?: string | null;
   puedeAutorizar?: boolean;
   rastreo: string;
 }) {
-  const porAutorizar = solicitudes.filter((solicitud) => solicitud.estado === "pendiente").length + rutas.length;
-  const nada = lista.length === 0 && solicitudes.length === 0 && rutas.length === 0;
+  const porAutorizar = solicitudes.filter((solicitud) => solicitud.estado === "pendiente").length + rutas.length + especialistas.length;
+  const nada = lista.length === 0 && solicitudes.length === 0 && rutas.length === 0 && especialistas.length === 0 && !especialistasError;
   return (
     <section aria-labelledby="titulo-pendientes" className="tarjeta overflow-visible [&>ul>li:last-child]:rounded-b-2xl">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 px-4 py-3 sm:px-5">
@@ -187,7 +193,14 @@ export function LoQueHayQueVer({
         </p>
       ) : (
         <ul className="divide-y divide-slate-100">
-          <PorAutorizar solicitudes={solicitudes} rutas={rutas} puedeAutorizar={puedeAutorizar} rastreo={rastreo} />
+          <PorAutorizar
+            solicitudes={solicitudes}
+            rutas={rutas}
+            especialistas={especialistas}
+            especialistasError={especialistasError}
+            puedeAutorizar={puedeAutorizar}
+            rastreo={rastreo}
+          />
           {lista.map((pendiente) => (
             <li key={`${pendiente.panel}-${pendiente.texto}`} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 text-sm sm:px-5">
               <span className={`size-2.5 flex-none rounded-full ${pendiente.tono === "mal" ? "bg-rose-500" : "bg-amber-400"}`} aria-hidden />

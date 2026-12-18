@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { requerirCuenta } from "@/lib/sesion";
 import { leerMensajes } from "@/lib/formulario";
-import { direccionDeRastreo, leerLosTres, pendientes } from "@/lib/paneles";
+import { direccionDeRastreo, especialistasPorAprobar, leerEspecialistas, leerLosTres, pendientes } from "@/lib/paneles";
 import { puedeAutorizar } from "@/lib/solicitudes";
 import { hora } from "@/lib/fechas";
 import { RecargaAutomatica } from "@/components/interacciones";
@@ -11,13 +11,15 @@ export const metadata = { title: "Hoy" };
 
 /**
  * Hoy en los tres paneles. Cada uno se lee de su propio sistema al abrir la
- * pantalla y cada minuto mientras se tenga a la vista.
+ * pantalla y cada minuto mientras se tenga a la vista. De Pedidos también se
+ * lee quién se registró en la web de especialistas, por su lado: si esa lista
+ * falla, lo demás se ve igual.
  */
 export default async function PaginaHoy({ searchParams }: PageProps<"/panel">) {
   await connection();
   const cuenta = await requerirCuenta();
   const { ok, error } = leerMensajes(await searchParams);
-  const lecturas = await leerLosTres();
+  const [lecturas, especialistas] = await Promise.all([leerLosTres(), leerEspecialistas()]);
   const solicitudes = lecturas.produccion.estado === "ok" ? (lecturas.produccion.datos.solicitudes ?? []) : [];
   const rutas = lecturas.rastreo.estado === "ok" ? (lecturas.rastreo.datos.rutasPorAutorizar ?? []) : [];
   const lista = pendientes(lecturas);
@@ -48,6 +50,8 @@ export default async function PaginaHoy({ searchParams }: PageProps<"/panel">) {
         nombres={{ produccion: fuentes.produccion.nombre, rastreo: fuentes.rastreo.nombre, pedidos: fuentes.pedidos.nombre }}
         solicitudes={solicitudes}
         rutas={rutas}
+        especialistas={especialistasPorAprobar(especialistas)}
+        especialistasError={especialistas.estado === "error" ? especialistas.mensaje : null}
         puedeAutorizar={puedeAutorizar(cuenta)}
         rastreo={direccionDeRastreo()}
       />

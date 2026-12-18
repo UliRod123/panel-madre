@@ -20,7 +20,8 @@ export default async function PaginaCuentas({ searchParams }: PageProps<"/panel/
         <h1 className="text-2xl font-bold tracking-[-0.03em] text-marca-950 sm:text-3xl">Cuentas</h1>
         <p className="text-sm text-slate-600">
           Quién puede entrar al panel madre. Todas ven lo mismo; solo el dueño da de alta y cambia PIN. Quien tiene «Autoriza cambios»
-          (Meche) contesta los cambios de orden de compra de Producción y las rutas que manda Samuel en Rastreo; el dueño también.
+          (Meche) contesta los cambios de orden de compra de Producción, las rutas que manda Samuel en Rastreo y los registros de
+          especialistas de la web; el dueño también.
         </p>
       </div>
 

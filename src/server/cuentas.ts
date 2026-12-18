@@ -52,6 +52,8 @@ export async function autorizaCambiosOC(datos: FormData) {
   await requerirDueno();
   await guardarYVolver(async () => {
     const autoriza = await alternarAutorizaOC(textoRequerido(datos, "cuentaId", "la cuenta", 40));
-    return autoriza ? "Ahora autoriza los cambios de orden de compra de Producción." : "Ya no autoriza cambios de orden de compra.";
+    return autoriza
+      ? "Ahora autoriza cambios: órdenes de compra, rutas y especialistas de la web."
+      : "Ya no autoriza cambios (órdenes de compra, rutas ni especialistas).";
   });
 }

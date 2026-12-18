@@ -32,3 +32,17 @@ export function hora(instante: string | Date | null | undefined): string {
 export function claveHoy(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: ZONA, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
+
+const FORMATO_FECHA_CORTA = new Intl.DateTimeFormat("es-MX", {
+  timeZone: ZONA,
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+/** "18 dic 2026" de un instante (texto ISO o Date), en la hora de la operación. */
+export function fechaCorta(instante: string | Date | null | undefined): string {
+  if (!instante) return "—";
+  const fecha = typeof instante === "string" ? new Date(instante) : instante;
+  return Number.isNaN(fecha.getTime()) ? "—" : FORMATO_FECHA_CORTA.format(fecha).replace(/\./g, "");
+}
